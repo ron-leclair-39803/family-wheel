@@ -165,7 +165,8 @@ body.insetup .setup{display:grid}
 .join h3{font:600 22px Oswald,sans-serif;margin:0}
 .qr{width:150px;flex:none;aspect-ratio:1;background:#fff;border-radius:10px;padding:6px}
 .qr svg{width:100%;height:100%;display:block}
-.join.dim .qr{opacity:.2}
+.join.dim .qr{display:grid;place-items:center;background:#1a1550;border:2px dashed #5a4fb0}
+.qrph{font-size:13px;color:#b7aef0;text-align:center;padding:8px}
 #jurl{word-break:break-all;color:#fff}
 #jlist{list-style:none;padding:0;margin:8px 0 4px;display:flex;flex-wrap:wrap;gap:8px}
 #jlist li{background:var(--c);color:var(--t);padding:5px 12px;border-radius:99px;font-weight:600;font-size:14px}
@@ -1248,6 +1249,8 @@ const joinURL=()=>location.origin+location.pathname+'?join='+NET.code;
 function qrSVG(url){try{if(!window.qrcode)return'';const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return''}}
 function startHosting(){
   if(!/^https?:$/.test(location.protocol)){NET.status='file';return paintLobby()}
+  let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
+  if(framed&&!/github\.io$/.test(location.hostname)){NET.status='preview';return paintLobby()}
   if(!window.Peer){NET.status='nolib';return paintLobby()}
   NET.code=NET.code||store.get('wof_room',null)||newCode();store.set('wof_room',NET.code);
   NET.status='connecting';paintLobby();
@@ -1270,9 +1273,10 @@ function startHosting(){
 }
 function paintLobby(){
   const st=NET.status,ok=st==='ready';
-  $('#jstat').textContent={file:'Phone play works when the game is opened from its web address (like GitHub Pages), not from a file on this computer.',nolib:'Phone play is not available here because the connection library could not load. Use the GitHub Pages version.',connecting:'Opening the room…',error:'Can’t reach the connection service right now. Retrying…'}[st]||'';
+  $('#jstat').textContent={preview:'Phone joining doesn’t work in this preview. Open the game from your GitHub Pages address and the QR code will appear here.',file:'Phone play works when the game is opened from its web address (like GitHub Pages), not from a file on this computer.',nolib:'Phone play is not available here because the connection library could not load. Use the GitHub Pages version.',connecting:'Opening the room…',error:'Can’t reach the connection service right now. Retrying…'}[st]||'';
   $('#join').classList.toggle('dim',!ok);
   if(ok&&NET.qrFor!==NET.code){$('#qr').innerHTML=qrSVG(joinURL());NET.qrFor=NET.code}
+  if(!ok){$('#qr').innerHTML='<span class="qrph">'+(st==='connecting'||st==='error'?'Connecting…':'QR code appears on the web version')+'</span>';NET.qrFor=null}
   $('#jurl').textContent=ok?joinURL():'—';
   $('#jlist').innerHTML=seatPid.map((pid,i)=>pid?`<li style="--c:${PC[i]};--t:${i===1?'#1a1a1a':'#fff'}">${esc($('#n'+i).value.trim()||'Player '+(i+1))}${NET.conns.has(pid)?'':' (offline)'}</li>`:'').join('');
   if(S&&S.ph==='setup'){S.ovl=ok?{t:'Join the game',s:'Scan with your phone camera. Room code '+NET.code,html:qrSVG(joinURL())}:null;render()}
